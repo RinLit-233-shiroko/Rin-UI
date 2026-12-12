@@ -132,7 +132,11 @@ class RinUIWindow:
             _theme_cleanup_connected = True
 
         if qml_path is not None:
-            self.load(qml_path)
+            try:
+                self.load(qml_path)
+            except Exception:
+                self.release()
+                raise
 
     def load(self, qml_path: Union[str, Path] = None) -> None:
         """
@@ -197,6 +201,7 @@ class RinUIWindow:
         for warning in warnings:
             logger.warning("QML: %s", warning)
             self._qml_warnings.append(str(warning))
+            del self._qml_warnings[:-100]
             if os.environ.get("RINUI_QML_LOG"):
                 _write_qml_log(f"[qml-warning] {warning}")
 
@@ -444,17 +449,21 @@ class RinUIWindow:
 
         root = self.root_window
         self.root_window = None
+        cleanup_after_root = False
 
         if root is not None:
             try:
                 root.hide()
                 root.releaseResources()
+                if not self.shared_engine:
+                    root.destroyed.connect(self._cleanup_private_engine)
+                    cleanup_after_root = True
                 root.deleteLater()
             except RuntimeError:
                 pass
         # Component caches may only be trimmed after the object tree is gone.
         # Do not trim the shared engine here: other windows may still use it.
-        if not self.shared_engine:
+        if not self.shared_engine and not cleanup_after_root:
             QTimer.singleShot(0, self._cleanup_private_engine)
 
     def _cleanup_private_engine(self) -> None:

@@ -16,10 +16,10 @@ from RinUI.core.windows.winapi import (
     SWP_NOMOVE,
     SWP_NOSIZE,
     SWP_NOZORDER,
-    WS_BORDER,
     WM_ACTIVATE,
     WM_ACTIVATEAPP,
     WM_NCACTIVATE,
+    WS_BORDER,
     WS_CAPTION,
     WS_THICKFRAME,
     is_composition_enabled,
@@ -100,6 +100,9 @@ class WinEventManager(QObject):
 
     def set_windows(self, windows: list, on_window_frame_changed=None):
         self.windows = windows
+        self.pending_frame_sync_windows = [
+            window for window in self.pending_frame_sync_windows if window in windows
+        ]
         self.on_window_frame_changed = on_window_frame_changed
 
     def flush_pending_frame_sync_windows(self):

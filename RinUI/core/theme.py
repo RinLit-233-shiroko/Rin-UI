@@ -1,7 +1,7 @@
 import ctypes
 import platform
 import sys
-import time
+import threading
 
 import darkdetect
 from PySide6.QtCore import QObject, QThread, Signal, Slot
@@ -64,18 +64,21 @@ class ThemeListener(QThread):
 
     themeChanged = Signal(str)
 
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._stop_event = threading.Event()
+
     def run(self):
         last_theme = darkdetect.theme()
-        while True:
+        while not self._stop_event.wait(1):
             current_theme = darkdetect.theme()
             if current_theme != last_theme:
                 last_theme = current_theme
                 self.themeChanged.emit(current_theme)
                 logger.debug("Theme changed: %s", current_theme)
-            time.sleep(1)
 
     def stop(self):
-        self.terminate()
+        self._stop_event.set()
 
 
 class ThemeManager(QObject):
@@ -112,6 +115,7 @@ class ThemeManager(QObject):
             logger.debug("Saving config.")
             self.listener.stop()
             self.listener.wait()  # 等待线程结束
+            self.listener = None
             logger.debug("Theme listener stopped.")
 
     def __new__(cls, *args, **kwargs):
@@ -145,6 +149,8 @@ class ThemeManager(QObject):
         self.start_listener()
 
     def start_listener(self):
+        if self.listener is not None and self.listener.isRunning():
+            return
         if not self.is_darkdetect_supported:
             logger.warning("darkdetect is not supported on this platform")
             return
