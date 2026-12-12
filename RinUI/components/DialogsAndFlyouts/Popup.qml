@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Effects
 import QtQuick.Controls.Basic 2.15 as QQC2
 import QtQuick.Layouts 2.15
 import Qt5Compat.GraphicalEffects
@@ -187,10 +188,14 @@ QQC2.Popup {
             }
         }
 
-        layer.enabled: true
-        layer.effect: Shadow {
-            style: "flyout"
-            source: background
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            visible: popup.visible
+            radius: background.radius
+            blur: Theme.currentTheme.shadows.flyout.blur
+            offset.y: Theme.currentTheme.shadows.flyout.offsetY
+            color: Theme.currentTheme.shadows.flyout.color
         }
     }
 

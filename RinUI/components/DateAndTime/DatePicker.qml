@@ -27,7 +27,8 @@ Button {
 
     property string date: {
         if (!pickerView.gotData) return ""
-        let y = typeof year === "number"? parseInt(year) : new Date().getFullYear()
+        let y = yearVisible ? parseInt(year) : new Date().getFullYear()
+        if (!Number.isFinite(y)) y = new Date().getFullYear()
         let monthIdx = monthModel.indexOf(month)
         let m = monthIdx >= 0 ? monthIdx + 1 : new Date().getMonth() + 1
         let d = parseInt(day) || new Date().getDate()

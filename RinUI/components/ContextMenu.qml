@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Effects
 import QtQuick.Controls.Basic 2.15
 import "../themes"
 import "../components"
@@ -11,9 +12,13 @@ Popup {
 
     // 选中信号 / Signal //
     signal itemSelected(int index)
+    signal contentActivating()
+    signal contentActivated()
 
-    property alias model: listView.model
-    property alias currentIndex: listView.currentIndex
+    property var model: null
+    property int currentIndex: -1
+    readonly property var listView: popupList
+    property bool _contentReady: false
     property int maximumHeight: 300  // 最大高度
     property string textRole: ""
 
@@ -48,7 +53,7 @@ Popup {
     }
 
     implicitWidth: minimumWidth
-    implicitHeight: Math.min(listView.contentHeight + consts.listInset * 2, maximumHeight)
+    implicitHeight: Math.min((listView ? listView.contentHeight : 0) + consts.listInset * 2, maximumHeight)
     closePolicy: Popup.CloseOnPressOutside
     focus: true
 
@@ -62,7 +67,13 @@ Popup {
 
     // 内容 / ListView //
     contentItem: Collections.ListView {
-        id: listView
+        id: popupList
+        model: contextMenu._contentReady ? contextMenu.model : null
+        currentIndex: contextMenu.currentIndex
+        onCurrentIndexChanged: {
+            if (contextMenu.currentIndex !== currentIndex)
+                contextMenu.currentIndex = currentIndex
+        }
         clip: true
         focus: true
         focusPolicy: Qt.StrongFocus
@@ -76,11 +87,36 @@ Popup {
             contextMenu.itemSelected(index)
         }
 
+        Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                keyboardNavigation = true
+                if (count > 0) {
+                    currentIndex = Math.max(0, Math.min(count - 1,
+                        currentIndex + (event.key === Qt.Key_Down ? 1 : -1)))
+                    positionViewAtIndex(currentIndex, ListView.Contain)
+                }
+                event.accepted = true
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                if (currentIndex >= 0 && currentIndex < count) {
+                    contextMenu.itemSelected(currentIndex)
+                    contextMenu.close()
+                }
+                event.accepted = true
+            } else {
+                event.accepted = false
+            }
+        }
+
         // 展开动画完成后才显示；平时按内容是否溢出决定
         ScrollBar.vertical: ScrollBar {
             id: scrollBar
-            visible: !props.animating && listView.contentHeight > listView.height
+            visible: !props.animating && parent.contentHeight > parent.height
         }
+    }
+
+    onCurrentIndexChanged: {
+        if (listView && listView.currentIndex !== currentIndex)
+            listView.currentIndex = currentIndex
     }
 
     // ---------- 定位 / Positioning ----------
@@ -149,7 +185,7 @@ Popup {
     // 优先级：窗口边界避让 > 选中项与 combobox 的对齐
     function _computeLayout() {
         var overlay = _overlay()
-        if (!overlay || !parent)
+        if (!overlay || !parent || !listView)
             return null
 
         listView.forceLayout()
@@ -272,6 +308,7 @@ Popup {
 
     // 按模式与菜单高度计算应保持的滚动位置（动画期间跟随；mode 省略时用 props.mode）
     function _scrollFor(menuH, mode) {
+        if (!listView) return 0
         if (mode === undefined)
             mode = props.mode
         var overlay = _overlay()
@@ -346,6 +383,13 @@ Popup {
     // 打开时定位入口：隐藏滚动条并计算布局；内容未就绪时推迟重试。
     // ComboBox 等宿主需在同步 currentIndex 之后调用本函数（保证布局基于最新索引计算）
     function relayout() {
+        if (!_contentReady) {
+            contentActivating()
+            let selectedIndex = contextMenu.currentIndex
+            _contentReady = true
+            contextMenu.currentIndex = selectedIndex
+            contentActivated()
+        }
         props.animating = true   // 展开动画期间隐藏滚动条
         if (!_applyPosition())
             retryTimer.start()
@@ -354,7 +398,7 @@ Popup {
     onHeightChanged: {
         // contentY 与 height 同帧推导：避免独立的 contentY 动画与 ListView 的夹紧
         // 在不同子帧交错写入（contentY 贴住合法边界时会逐帧抖动）。
-        if (!visible || props.busy)
+        if (!visible || props.busy || !listView)
             return
         if (props.animating) {
             if (props.mode === 0)
@@ -406,7 +450,7 @@ Popup {
     }
     // 关闭时重置状态，避免下次打开残留动画/键盘高亮
     onClosed: {
-        listView.keyboardNavigation = false
+        if (listView) listView.keyboardNavigation = false
         props.animating = false
     }
 
@@ -419,11 +463,14 @@ Popup {
         border.color: Theme.currentTheme.colors.controlBorderColor
 
         // 阴影 / Shadow //
-        layer.enabled: true
-        layer.effect: Shadow {
-            id: shadow
-            style: "flyout"
-            source: background
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            visible: contextMenu.visible
+            radius: background.radius
+            blur: Theme.currentTheme.shadows.flyout.blur
+            offset.y: Theme.currentTheme.shadows.flyout.offsetY
+            color: Theme.currentTheme.shadows.flyout.color
         }
     }
 

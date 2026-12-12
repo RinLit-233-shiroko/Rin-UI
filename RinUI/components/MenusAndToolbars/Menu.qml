@@ -1,5 +1,6 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick.Effects
+import QtQuick.Controls.Basic 2.15
 import QtQuick.Layouts 2.15
 import "../../themes"
 import "../../components"
@@ -107,11 +108,14 @@ Menu {
         color: Theme.currentTheme.colors.backgroundAcrylicColor
         border.color: Theme.currentTheme.colors.flyoutBorderColor
 
-        layer.enabled: true
-        layer.effect: Shadow {
-            id: shadow
-            style: "flyout"
-            source: background
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            visible: root.visible
+            radius: parent.radius
+            blur: Theme.currentTheme.shadows.flyout.blur
+            offset.y: Theme.currentTheme.shadows.flyout.offsetY
+            color: Theme.currentTheme.shadows.flyout.color
         }
     }
 

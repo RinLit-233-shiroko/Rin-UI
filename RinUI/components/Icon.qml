@@ -41,7 +41,12 @@ Item {
             }
         }
         // text: isFontIcon ? icon : ""  // 仅当 `icon` 是单字符时显示
-        text: isUnicode ? icon : String.fromCharCode(Utils.fontIconIndex[icon])  // 显示 FluentSystemIcons 字体图标
+        text: {
+            if (!root.icon || root.icon.trim().length === 0) return ""
+            if (root.isUnicode) return root.icon
+            let codepoint = Utils.fontIconIndex[root.icon]
+            return codepoint === undefined ? "" : String.fromCharCode(codepoint)
+        }
         font.family: Utils.iconFontFamily
         font.pixelSize: size
         lineHeight: size
@@ -59,10 +64,14 @@ Item {
     }
 
     // SVG 图标颜色覆盖层,使 SVG 图标适配主题颜色
-    ColorOverlay {
+    Loader {
         anchors.fill: iconImage
-        source: iconImage
-        color: root.color
-        visible: isSvg && enableColorOverlay  // 启用颜色覆盖时生效
+        active: root.isSvg && root.enableColorOverlay
+        sourceComponent: Component {
+            ColorOverlay {
+                source: iconImage
+                color: root.color
+            }
+        }
     }
 }

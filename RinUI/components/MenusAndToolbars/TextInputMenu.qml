@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
+import QtQuick.Controls.Basic 2.15
 import "../../themes"
 import "../../components"
 
@@ -17,6 +17,7 @@ Menu {
 
     function canEdit() {
         if (target === null || target === undefined) return false
+        if (target.readOnly !== undefined && target.readOnly) return false
         if (target.editable !== undefined) return target.editable
         if (target.readOnly !== undefined) return !target.readOnly
         return true
@@ -25,7 +26,7 @@ Menu {
     Action {
         icon.name: "ic_fluent_cut_20_regular"
         text: qsTr("Cut")
-        shortcut: "Ctrl+X"
+        shortcut: contextMenu.visible ? "Ctrl+X" : ""
         enabled: target && target.selectedText && target.selectedText.length > 0 && canEdit()
         onTriggered: {
             if (!target || !target.selectedText || target.selectedText.length === 0) return
@@ -36,7 +37,7 @@ Menu {
     Action {
         icon.name: "ic_fluent_copy_20_regular"
         text: qsTr("Copy")
-        shortcut: "Ctrl+C"
+        shortcut: contextMenu.visible ? "Ctrl+C" : ""
         enabled: target && target.selectedText && target.selectedText.length > 0
         onTriggered: {
             if (!target || !target.selectedText || target.selectedText.length === 0) return
@@ -47,7 +48,7 @@ Menu {
     Action {
         icon.name: "ic_fluent_clipboard_paste_20_regular"
         text: qsTr("Paste")
-        shortcut: "Ctrl+V"
+        shortcut: contextMenu.visible ? "Ctrl+V" : ""
         enabled: canEdit()
         onTriggered: {
             if (!target) return
@@ -58,7 +59,7 @@ Menu {
     Action {
         icon.name: " "
         text: qsTr("Select All")
-        shortcut: "Ctrl+A"
+        shortcut: contextMenu.visible ? "Ctrl+A" : ""
         onTriggered: {
             if (!target) return
             target.forceActiveFocus()

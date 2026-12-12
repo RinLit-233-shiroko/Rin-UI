@@ -57,7 +57,7 @@ Item {
 
     Timer {
         interval: 100
-        running: root.live
+        running: root.live && root.visible && root.enabled && !root.alwaysUseFallback && root.effectAvailable
         repeat: true
         onTriggered: root.updateRuntimeState()
     }
@@ -267,7 +267,7 @@ Item {
 
     ShaderEffectSource {
         id: sourceTexture
-        sourceItem: root._effectiveSource
+        sourceItem: !root.usingFallback && root._renderable && root.inViewport ? root._effectiveSource : null
         sourceRect: root._captureRect
         textureSize: Qt.size(
             Math.max(1, Math.round(root.width * root.effectiveDownsample)),
@@ -315,7 +315,7 @@ Item {
 
     ShaderEffectSource {
         id: blurredTexture
-        sourceItem: blurLayer
+        sourceItem: !root.usingFallback && root._renderable && root.inViewport ? blurLayer : null
         hideSource: true
         live: root.shouldLiveUpdate
         recursive: false
@@ -337,7 +337,7 @@ Item {
 
     ShaderEffectSource {
         id: desaturatedTexture
-        sourceItem: desaturateLayer
+        sourceItem: !root.usingFallback && root._renderable && root.inViewport ? desaturateLayer : null
         hideSource: true
         live: root.shouldLiveUpdate
         recursive: false

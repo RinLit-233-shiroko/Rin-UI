@@ -16,6 +16,9 @@ Slider {
     readonly property SliderToolTip toolTip: SliderToolTip { }
     property bool tickmarks: false
     property real tickFrequency: 0  // 刻度线频率
+    property int maximumTickCount: 1000
+    readonly property real _tickStep: Math.max(tickFrequency > 0 ? tickFrequency : stepSize,
+        (to - from) / Math.max(1, maximumTickCount))
     property color primaryColor: Theme.currentTheme.colors.primaryColor
 
     component SliderToolTip: QtObject {
@@ -94,14 +97,16 @@ Slider {
 
         // 刻度线 / Repeater //
          Repeater {
-             model: (to - from) / (tickFrequency !== 0 ? tickFrequency : stepSize)
+             model: root.tickmarks && maximumTickCount > 0 && (tickFrequency > 0 || stepSize > 0)
+                 && Number.isFinite(root._tickStep) && root._tickStep > 0
+                 ? Math.max(0, Math.min(maximumTickCount, Math.ceil((to - from) / root._tickStep))) : 0
 
              delegate: Column {
                 x: root.orientation === Qt.Horizontal ?
-                    index * parent.width / (to - from) * (tickFrequency !== 0 ? tickFrequency : stepSize) - width / 2
+                    index * parent.width / (to - from) * root._tickStep - width / 2
                     : ticksPadding + trackHeight
                 y: root.orientation === Qt.Vertical ?
-                    index * parent.height / (to - from) * (tickFrequency !== 0 ? tickFrequency : stepSize) - height / 2
+                    index * parent.height / (to - from) * root._tickStep - height / 2
                     : ticksPadding + trackHeight
                 spacing: 2
                 Rectangle {

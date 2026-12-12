@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Effects
 import QtQuick.Controls 2.15
 import "../../components"
 import "../../themes"
@@ -301,12 +302,16 @@ Item {
         AcrylicBrush {
             id: backdrop
             sourceItem: stackView
+            live: background.visible
         }
 
-        layer.enabled: true
-        layer.effect: Shadow {
-            style: "flyout"
-            source: background
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            radius: background.radius
+            blur: Theme.currentTheme.shadows.flyout.blur
+            offset.y: Theme.currentTheme.shadows.flyout.offsetY
+            color: Theme.currentTheme.shadows.flyout.color
         }
     }
 

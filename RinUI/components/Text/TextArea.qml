@@ -15,8 +15,12 @@ TextArea {
     enabled: editable
 
     // Menu
-    TextInputMenu {
-        id: contextMenu
+    Loader {
+        id: contextMenuLoader
+        active: false
+        sourceComponent: Component {
+            TextInputMenu { target: root; parent: root }
+        }
     }
 
     MouseArea {
@@ -25,12 +29,26 @@ TextArea {
         propagateComposedEvents: false
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton)
-                contextMenu.popup(mouse.scenePosition)
+                openContextMenu(Qt.point(mouse.x, mouse.y))
             mouse.accepted = true
         }
 
         // 鼠标
         cursorShape: Qt.IBeamCursor
+    }
+
+    function openContextMenu(position) {
+        contextMenuLoader.active = true
+        contextMenuLoader.item.popup(root, position)
+    }
+
+    Keys.onPressed: (event) => {
+        if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
+            openContextMenu(Qt.point(width / 2, height))
+            event.accepted = true
+        } else {
+            event.accepted = false
+        }
     }
 
     // 背景 / Background //

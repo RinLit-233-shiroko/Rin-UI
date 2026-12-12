@@ -100,6 +100,8 @@ Popup {
     }
 
     property int visibleItemCount: 7
+    property bool _contentReady: false
+    onAboutToShow: _contentReady = true
 
     // 数字/文字 选择 //
     Component {
@@ -151,6 +153,7 @@ Popup {
                 Repeater {
                     id: tumblerRepeater
                     model: {
+                        if (!root._contentReady) return []
                         // 过滤掉 slot=3 且 model3 为 undefined 的情况
                         return columnOrder.filter(function (slot) {
                             return slot !== 3 || typeof model3 !== "undefined"

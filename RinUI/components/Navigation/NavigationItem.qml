@@ -202,7 +202,7 @@ Item {
         position: Position.Right
         Repeater {
             id: subMenuRepeater
-            model: itemData.subItems
+            model: navigationBar.collapsed && subMenu.visible ? itemData.subItems : []
             delegate: MenuItem {
                 text: modelData.title
                 onClicked: {
@@ -227,7 +227,7 @@ Item {
 
         Repeater {
             id: subItemsRepeater
-            model: itemData.subItems
+            model: !navigationBar.collapsed && !collapsed ? itemData.subItems : []
             delegate: NavigationSubItem {
                 id: subItems
                 itemData: modelData

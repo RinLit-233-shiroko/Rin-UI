@@ -65,12 +65,12 @@ TableViewDelegate {
     contentItem: Item {
         implicitWidth: {
             if (typeof model.display === "boolean")
-                return boolDisplay.implicitWidth + delegate.contentLeftPadding + delegate.contentRightPadding
+                return (boolDisplay.item ? boolDisplay.item.implicitWidth : 20) + delegate.contentLeftPadding + delegate.contentRightPadding
             return label.implicitWidth + delegate.contentLeftPadding + delegate.contentRightPadding
         }
         implicitHeight: {
             if (typeof model.display === "boolean")
-                return boolDisplay.implicitHeight + delegate.contentTopPadding + delegate.contentBottomPadding
+                return 20 + delegate.contentTopPadding + delegate.contentBottomPadding
             return label.implicitHeight + delegate.contentTopPadding + delegate.contentBottomPadding
         }
 
@@ -90,20 +90,21 @@ TableViewDelegate {
             text: model.display
         }
 
-        CheckBox {
+        Loader {
             id: boolDisplay
-            focusPolicy: Qt.TabFocus
             anchors.verticalCenter: parent.verticalCenter
             x: delegate.contentLeftPadding
-            visible: typeof model.display === "boolean"
-            checked: model.display !== undefined ? model.display : false
-            enabled: {
-                let tv = delegate.tableView
-                if (!tv) return false
-                return tv.editTriggers !== TableView.NoEditTriggers
+            active: typeof model.display === "boolean"
+            sourceComponent: Component {
+                CheckBox {
+                    focusPolicy: Qt.TabFocus
+                    checked: typeof model.display === "boolean" ? model.display : false
+                    enabled: delegate.tableView
+                        ? delegate.tableView.editTriggers !== TableView.NoEditTriggers : false
+                    implicitHeight: 20
+                    onToggled: model.display = checked
+                }
             }
-            implicitHeight: 20
-            onToggled: model.display = checked
         }
 
         visible: typeof model.display === "boolean" ? true : !editing

@@ -438,7 +438,7 @@ Item {
                 anchors.fill: parent
                 spacing: gridArea.spacing
                 Repeater {
-                    model: 6
+                    model: calendar.weekNumbersVisible ? 6 : 0
                     delegate: Item {
                         width: weekNumbers.width
                         height: gridArea.cellSize
@@ -475,7 +475,7 @@ Item {
                 }
                 Repeater {
                     id: dayRepeater
-                    model: calendar.gridDaysCount
+                    model: dayGrid.visible ? calendar.gridDaysCount : 0
                     delegate: dayCell
                 }
             }
@@ -500,13 +500,15 @@ Item {
                     rowSpacing: monthsView.spacing
                     columnSpacing: monthsView.spacing
                     Repeater {
-                        model: 16
+                        model: monthsView.visible ? 16 : 0
                         delegate: Item {
                             width: monthsView.cellSize
                             height: monthsView.cellSize
                             property int monthNumber: index < 12 ? (index + 1) : (index - 12 + 1)
                             property int tileYear: index < 12 ? calendar.displayYear : (calendar.displayYear + 1)
-                            readonly property bool isSelected: calendar.selectedDate !== null && date && calendar.toKey(calendar.selectedDate) === calendar.toKey(date)
+                            readonly property bool isSelected: calendar.selectedDate !== null
+                                && calendar.selectedDate.getFullYear() === tileYear
+                                && calendar.selectedDate.getMonth() + 1 === monthNumber
                             property real bgScale: 0.8
                             Rectangle {
                                 id: mBg
@@ -563,7 +565,7 @@ Item {
                     rowSpacing: yearsView.spacing
                     columnSpacing: yearsView.spacing
                     Repeater {
-                        model: 16
+                        model: yearsView.visible ? 16 : 0
                         delegate: Item {
                             property int year: calendar.yearRangeStart + index
                             width: yearsView.cellSize

@@ -60,10 +60,14 @@ ToolTip {
         color: backgroundColor
         border.color: borderColor
 
-        layer.enabled: true
-        layer.effect: Shadow {
-            style: "tooltip"
-            source: background
+        RectangularShadow {
+            anchors.fill: parent
+            z: -1
+            visible: tooltip.visible
+            radius: background.radius
+            blur: Theme.currentTheme.shadows.tooltip.blur
+            offset.y: Theme.currentTheme.shadows.tooltip.offsetY
+            color: Theme.currentTheme.shadows.tooltip.color
         }
     }
 

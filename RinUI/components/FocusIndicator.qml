@@ -14,21 +14,27 @@ Item {
         (control.focusReason === Qt.TabFocusReason ||
          control.focusReason === Qt.BacktabFocusReason))
 
-    Rectangle {
+    Loader {
         anchors.fill: parent
-        anchors.margins: -(2 + 1) + Theme.currentTheme.appearance.borderWidth
-        color: "transparent"
-        border.width: 2
-        border.color: Theme.currentTheme.colors.focusBorderOuter
-        radius: root.radius
+        active: root.visible
+        sourceComponent: Component {
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -(2 + 1) + Theme.currentTheme.appearance.borderWidth
+                color: "transparent"
+                border.width: 2
+                border.color: Theme.currentTheme.colors.focusBorderOuter
+                radius: root.radius
 
-        // inner
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: parent.border.width
-            radius: root.radius
-            color: "transparent"
-            border.color: Theme.currentTheme.colors.focusBorderInner
+                // inner
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: parent.border.width
+                    radius: root.radius
+                    color: "transparent"
+                    border.color: Theme.currentTheme.colors.focusBorderInner
+                }
+            }
         }
     }
 }
