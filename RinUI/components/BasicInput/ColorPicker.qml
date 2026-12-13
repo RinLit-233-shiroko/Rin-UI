@@ -11,30 +11,57 @@ ColumnLayout {
 
     /* ================= 基础状态 ================= */
 
-    property alias color: pickerState.color
-    property alias colorName: pickerState.colorName
-    property alias hue: pickerState.hue
-    property alias saturation: pickerState.saturation
-    property alias value: pickerState.value
-    property alias alpha: pickerState.alpha
-    property alias ringMode: pickerState.ringMode
-    property alias collapsed: pickerState.collapsed
-    property alias moreVisible: pickerState.moreVisible
-    property alias colorSliderVisible: pickerState.colorSliderVisible
-    property alias colorChannelInputVisible: pickerState.colorChannelInputVisible
-    property alias hexInputVisible: pickerState.hexInputVisible
-    property alias alphaSliderVisible: pickerState.alphaSliderVisible
-    property alias alphaInputVisible: pickerState.alphaInputVisible
-    property alias alphaEnabled: pickerState.alphaEnabled
+    property color color: Qt.rgba(1, 0, 0, 1)
+    property string colorName: getColorName(hue, saturation,
+        value)
 
-    ColorPickerState { id: pickerState }
+    property real hue: 0
+    property real saturation: 1
+    property real value: 1
+    property real alpha: 1
+
+    property bool ringMode: false
+    property bool collapsed: true
+
+    property bool moreVisible: false
+    property bool colorSliderVisible: true
+    property bool colorChannelInputVisible: true
+    property bool hexInputVisible: true
+    property bool alphaSliderVisible: true
+    property bool alphaInputVisible: true
+    property bool alphaEnabled: false
 
     readonly property int sliderHeight: 12
     readonly property int checkerboardCellSize: 4
     property int channelFieldWidth: 120
 
     function updateColor() {
-        pickerState.updateColor()
+        var newCol = Qt.hsva(root.hue / 360, root.saturation, root.value, root.alpha)
+        if (!Qt.colorEqual(root.color, newCol)) {
+            root.color = newCol
+        }
+    }
+
+    // 当 color 从外部改变时（如拖动 Slider 或 Picker），同步 HSV 变量
+    onColorChanged: {
+        var h = root.color.hsvHue * 360
+        var s = root.color.hsvSaturation
+        var v = root.color.hsvValue
+        var a = root.color.a
+        // console.log("Converted HSV:", h, s, v)
+
+        if (h >= 0 && Math.abs(root.hue - h) > 0.05) {
+            root.hue = h
+        }
+        if (!isNaN(s) && Math.abs(root.saturation - s) > 0.005) {
+            root.saturation = s
+        }
+        if (!isNaN(v) && Math.abs(root.value - v) > 0.005) {
+            root.value = v
+        }
+        if (Math.abs(root.alpha - a) > 0.005) {
+            root.alpha = a
+        }
     }
 
     onRingModeChanged: pickerCanvas.requestPaint()
@@ -419,6 +446,36 @@ ColumnLayout {
 
     /* ================= 颜色名字 ================= */
     function getColorName(h, s, v) {
-        return pickerState.getColorName(h, s, v)
+        if (v < 0.1)
+            return "Black"
+
+        if (s < 0.08)
+            return v > 0.9 ? "White" : "Gray"
+
+        if (v > 0.8 && s < 0.45) {
+            if (h < 35) return "Light orange"
+            if (h < 65) return "Light yellow"
+            if (h < 140) return "Light green"
+            if (h < 205) return "Light turquoise"
+            if (h < 230) return "Sky blue"
+            if (h < 255) return "Light blue"
+        }
+
+        if (s < 0.45) {
+            if (h >= 255 && h < 290) return "Lavender"
+            if (h >= 290 && h < 345) return "Rose"
+        }
+
+        if (h < 15 || h >= 345) return "Red"
+        if (h < 35) return "Orange"
+        if (h < 50) return "Gold"
+        if (h < 70) return "Lime"
+        if (h < 140) return "Green"
+        if (h < 165) return "Teal"
+        if (h < 185) return "Aqua"
+        if (h < 205) return "Turquoise"
+        if (h < 255) return "Blue"
+        if (h < 290) return "Purple"
+        return "Pink"
     }
 }

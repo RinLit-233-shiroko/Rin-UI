@@ -26,7 +26,7 @@ Button {
     property alias alphaInputVisible: picker.alphaInputVisible
     property alias alphaEnabled: picker.alphaEnabled
     // 位置
-    property int position: Position.Top
+    property alias position: flyout.position
 
     // UI
     property bool textVisible: false
@@ -106,45 +106,14 @@ Button {
         }
     }
 
-    ColorPickerState {
-        id: picker
-    }
-
-    function connectPickerProperty(panel, name) {
-        panel[name] = picker[name]
-        picker[name + "Changed"].connect(function() {
-            if (name === "color" ? !Qt.colorEqual(panel[name], picker[name]) : panel[name] !== picker[name])
-                panel[name] = picker[name]
-        })
-        panel[name + "Changed"].connect(function() {
-            if (name === "color" ? !Qt.colorEqual(panel[name], picker[name]) : panel[name] !== picker[name])
-                picker[name] = panel[name]
-        })
-    }
-
-    Loader {
-        id: flyoutLoader
-        active: false
-        sourceComponent: Component {
-            Flyout {
-                parent: root
-                position: root.position
-                ColorPicker {
-                    id: panel
-                    Component.onCompleted: {
-                        let names = ["color", "hue", "saturation", "value", "alpha",
-                            "ringMode", "collapsed", "moreVisible", "colorSliderVisible",
-                            "colorChannelInputVisible", "hexInputVisible", "alphaSliderVisible",
-                            "alphaInputVisible", "alphaEnabled"]
-                        for (let name of names) root.connectPickerProperty(panel, name)
-                    }
-                }
-            }
+    Flyout {
+        id: flyout
+        ColorPicker {
+            id: picker
         }
     }
 
     onClicked: {
-        flyoutLoader.active = true
-        flyoutLoader.item.open()
+        flyout.open()
     }
 }

@@ -11,8 +11,7 @@ ComboBox {
     // 属性 / Properties
     property real controlRadius: Theme.currentTheme.appearance.buttonRadius
     property string placeholderText: ""
-    property int maximumHeight: 300
-    readonly property var menu: popup
+    property alias maximumHeight: menu.maximumHeight
     property string headerText: ""
 
     implicitWidth: Math.max(contentItem.implicitWidth + 50, 60)
@@ -85,7 +84,7 @@ ComboBox {
         color: Theme.currentTheme.colors.textSecondaryColor
         hoverable: editable
 
-        onClicked: root.openPopup()
+        onClicked: menu.open()
     }
 
     // 清空按钮（仅可编辑时显示，位于下拉图标左侧）
@@ -122,33 +121,8 @@ ComboBox {
     }
 
     function syncMenuCurrentIndex() {
-        if (menu && menu.currentIndex !== root.currentIndex)
+        if (menu.currentIndex !== root.currentIndex)
             menu.currentIndex = root.currentIndex
-    }
-
-    function ensurePopup() {
-        return root.popup
-    }
-
-    function openPopup() {
-        ensurePopup().open()
-    }
-
-    Keys.onPressed: (event) => {
-        if (event.key === Qt.Key_Space || event.key === Qt.Key_Return ||
-                event.key === Qt.Key_Enter || event.key === Qt.Key_F4 ||
-                (event.key === Qt.Key_Down && (event.modifiers & Qt.AltModifier))) {
-            openPopup()
-            event.accepted = true
-            return
-        }
-        event.accepted = false
-    }
-
-    Keys.onReleased: (event) => {
-        event.accepted = event.key === Qt.Key_Space || event.key === Qt.Key_Return ||
-            event.key === Qt.Key_Enter || event.key === Qt.Key_F4 ||
-            (event.key === Qt.Key_Down && (event.modifiers & Qt.AltModifier))
     }
 
     // Keep an already-open popup in sync when the ComboBox is changed externally.
@@ -156,17 +130,10 @@ ComboBox {
 
     // 弹出菜单 / Menu //
     popup: ContextMenu {
-        property int indexBeforeActivation: -1
-        parent: root
+        id: menu
         minimumWidth: root.width
-        maximumHeight: root.maximumHeight
         model: root.delegateModel
         textRole: root.textRole
-        onContentActivating: indexBeforeActivation = root.currentIndex
-        onContentActivated: {
-            root.currentIndex = indexBeforeActivation
-            root.syncMenuCurrentIndex()
-        }
 
         // 每次打开时把高亮同步到当前选中项。
         // 不能依赖常驻绑定 currentIndex: root.currentIndex：
@@ -180,7 +147,6 @@ ComboBox {
 
         function handleItemSelected(index) {
             root.currentIndex = index
-            root.activated(index)
             return true
         }
         onItemSelected: (index) => handleItemSelected(index)

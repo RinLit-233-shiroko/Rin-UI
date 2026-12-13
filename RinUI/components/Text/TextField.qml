@@ -18,12 +18,10 @@ TextField {
     width: 160
 
     // Menu
-    Loader {
-        id: contextMenuLoader
-        active: false
-        sourceComponent: Component {
-            TextInputMenu { target: root; parent: root }
-        }
+    TextInputMenu {
+        id: contextMenu
+        target: root
+        parent: root
     }
 
     MouseArea {
@@ -41,8 +39,7 @@ TextField {
     }
 
     function openContextMenu(position) {
-        contextMenuLoader.active = true
-        contextMenuLoader.item.popup(root, position)
+        contextMenu.popup(root, position)
     }
 
     Keys.onPressed: (event) => {

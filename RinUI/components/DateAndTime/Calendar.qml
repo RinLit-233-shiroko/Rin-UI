@@ -438,7 +438,7 @@ Item {
                 anchors.fill: parent
                 spacing: gridArea.spacing
                 Repeater {
-                    model: calendar.weekNumbersVisible ? 6 : 0
+                    model: 6
                     delegate: Item {
                         width: weekNumbers.width
                         height: gridArea.cellSize
@@ -475,7 +475,7 @@ Item {
                 }
                 Repeater {
                     id: dayRepeater
-                    model: dayGrid.visible ? calendar.gridDaysCount : 0
+                    model: calendar.gridDaysCount
                     delegate: dayCell
                 }
             }
@@ -500,7 +500,7 @@ Item {
                     rowSpacing: monthsView.spacing
                     columnSpacing: monthsView.spacing
                     Repeater {
-                        model: monthsView.visible ? 16 : 0
+                        model: 16
                         delegate: Item {
                             width: monthsView.cellSize
                             height: monthsView.cellSize
@@ -565,7 +565,7 @@ Item {
                     rowSpacing: yearsView.spacing
                     columnSpacing: yearsView.spacing
                     Repeater {
-                        model: yearsView.visible ? 16 : 0
+                        model: 16
                         delegate: Item {
                             property int year: calendar.yearRangeStart + index
                             width: yearsView.cellSize

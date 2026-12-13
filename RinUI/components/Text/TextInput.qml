@@ -14,12 +14,10 @@ TextInput {
     selectionColor: Theme.currentTheme.colors.primaryColor
 
     // Menu
-    Loader {
-        id: contextMenuLoader
-        active: false
-        sourceComponent: Component {
-            TextInputMenu { target: root; parent: root }
-        }
+    TextInputMenu {
+        id: contextMenu
+        target: root
+        parent: root
     }
 
     MouseArea {
@@ -37,8 +35,7 @@ TextInput {
     }
 
     function openContextMenu(position) {
-        contextMenuLoader.active = true
-        contextMenuLoader.item.popup(root, position)
+        contextMenu.popup(root, position)
     }
 
     Keys.onPressed: (event) => {
