@@ -76,6 +76,9 @@ Item {
     readonly property real windowControlsWidth: windowControls ? windowControls.width : 0
     readonly property real titleBarSafeWidth: 32
     readonly property rect maxButtonRect: {
+        if (!root.maximizeEnabled || !root.maximizeVisible || !maximizeBtn.visible) {
+            return Qt.rect(0, 0, 0, 0)
+        }
         var _dep = root.width + root.height + windowControls.x + windowControls.y
                 + windowControls.width + maximizeBtn.x + maximizeBtn.y
                 + maximizeBtn.width + maximizeBtn.height

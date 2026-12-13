@@ -67,6 +67,7 @@ from RinUI.core.windows.window_state import (
     safe_width_px,
     set_window_property,
     title_bar_height_px,
+    window_bool_property,
 )
 
 _FRAME_MESSAGES = (
@@ -388,6 +389,8 @@ def _set_max_button_hover(window, hovered: bool) -> None:
 
 
 def _toggle_maximize(window) -> None:
+    if not window_bool_property(window, "maximizeEnabled", True):
+        return
     hwnd = int(window.winId())
     if is_maximized(hwnd):
         window.showNormal()

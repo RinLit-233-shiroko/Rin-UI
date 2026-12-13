@@ -36,6 +36,11 @@ def safe_width_px(window, dp_ratio: float) -> int:
 
 def max_button_rect(window, dp_ratio: float):
     """最大化按钮矩形（设备像素）；未提供时返回 None。"""
+    if not window_bool_property(window, "maximizeEnabled", True):
+        return None
+    if not window_bool_property(window, "maximizeVisible", True):
+        return None
+
     try:
         rect = window.property("titleBarMaxButtonRect")
     except Exception:
@@ -58,6 +63,17 @@ def max_button_rect(window, dp_ratio: float):
         rect_w * dp_ratio,
         rect_h * dp_ratio,
     )
+
+
+def window_bool_property(window, name: str, fallback: bool) -> bool:
+    """读取窗口布尔属性；属性缺失时返回 fallback。"""
+    try:
+        value = window.property(name)
+    except Exception:
+        return fallback
+    if value is None:
+        return fallback
+    return bool(value)
 
 
 def inside_rect(rect, x: float, y: float, slack: float = 0.0) -> bool:
