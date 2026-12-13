@@ -1,6 +1,10 @@
 import json
+import os
 import platform
 import sys
+import tempfile
+import threading
+from copy import deepcopy
 from enum import Enum
 from pathlib import Path
 
@@ -98,30 +102,65 @@ class ConfigManager:
         self.filename = filename
         self.config = {}
         self.full_path = self.path / self.filename if self.path is not None else None
+        self._lock = threading.RLock()
 
     def load_config(self, default_config):
-        if default_config is None:
-            logger.warning('"default_config" is None; using an empty config.')
-            default_config = {}
-        if self.full_path is None:
-            logger.warning("Config path is not initialized; using defaults.")
-            self.config = default_config
-            return
-        # 如果文件存在，加载配置
-        if self.full_path.exists():
-            with self.full_path.open(encoding="utf-8") as f:
-                self.config = json.load(f)
-        else:
-            self.config = default_config  # 如果文件不存在，使用默认配置
+        with self._lock:
+            if default_config is None:
+                logger.warning('"default_config" is None; using an empty config.')
+                default_config = {}
+            if self.full_path is None:
+                logger.warning("Config path is not initialized; using defaults.")
+                self.config = deepcopy(default_config)
+                return
+            # 如果文件存在，加载配置；损坏时备份并回退到默认配置，避免启动崩溃
+            if self.full_path.exists():
+                try:
+                    with self.full_path.open(encoding="utf-8") as f:
+                        config = json.load(f)
+                    if not isinstance(config, dict):
+                        msg = (
+                            "Config root must be a JSON object, got "
+                            f"{type(config).__name__}"
+                        )
+                        raise ValueError(msg)
+                    self.config = config
+                    return
+                except (
+                    json.JSONDecodeError,
+                    UnicodeDecodeError,
+                    ValueError,
+                    OSError,
+                ) as e:
+                    logger.exception(
+                        "Failed to load config '%s': %s; "
+                        "backing up and using defaults.",
+                        self.full_path,
+                        e,
+                    )
+                    self._backup_corrupt_config()
+            self.config = deepcopy(default_config)  # 文件不存在或已损坏，使用默认配置
             self.save_config()
 
-    def update_config(self):  # 更新配置
+    def _backup_corrupt_config(self):
+        """将无法解析的配置文件移动到同级 *.backup，便于事后排查。"""
+        backup_path = self.full_path.with_name(f"{self.full_path.name}.backup")
         try:
-            with self.full_path.open(encoding="utf-8") as f:
-                self.config = json.load(f)
-        except Exception as e:
-            logger.exception("Failed to update config: %s", e)
-            self.config = {}
+            os.replace(self.full_path, backup_path)
+            logger.warning("Corrupt config backed up to '%s'.", backup_path)
+        except OSError as e:
+            logger.exception(
+                "Failed to back up corrupt config '%s': %s", self.full_path, e
+            )
+
+    def update_config(self):  # 更新配置
+        with self._lock:
+            try:
+                with self.full_path.open(encoding="utf-8") as f:
+                    self.config = json.load(f)
+            except Exception as e:
+                logger.exception("Failed to update config: %s", e)
+                self.config = {}
 
     def upload_config(self, key=str or list, value=None):
         if type(key) is str:
@@ -135,14 +174,33 @@ class ConfigManager:
         self.save_config()
 
     def save_config(self):
-        try:
-            # 确保配置文件目录存在
-            if not self.path.exists():
-                self.path.mkdir(parents=True)
-            with self.full_path.open("w", encoding="utf-8") as f:
-                json.dump(self.config, f, ensure_ascii=False, indent=4)
-        except Exception as e:
-            logger.exception("Failed to save config: %s", e)
+        if self.path is None or self.full_path is None:
+            logger.warning("Config path is not initialized; skip saving.")
+            return
+        with self._lock:
+            tmp_path = None
+            try:
+                # 确保配置文件目录存在
+                self.path.mkdir(parents=True, exist_ok=True)
+                # 先写临时文件再原子替换，避免读写并发或中断时留下空/半截文件
+                fd, tmp_name = tempfile.mkstemp(
+                    prefix=f"{self.full_path.name}.", suffix=".tmp", dir=self.path
+                )
+                tmp_path = Path(tmp_name)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(self.config, f, ensure_ascii=False, indent=4)
+                    f.flush()
+                    os.fsync(f.fileno())
+                os.replace(tmp_path, self.full_path)
+                tmp_path = None
+            except Exception as e:
+                logger.exception("Failed to save config: %s", e)
+            finally:
+                if tmp_path is not None:
+                    try:
+                        tmp_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
 
     def __getitem__(self, key):
         return self.config.get(key)
@@ -157,6 +215,7 @@ class ConfigManager:
 
 RinConfig = ConfigManager()  # 路径延迟到 init_config() 设置，避免在 cwd 落盘
 _config_initialized = False
+_config_init_lock = threading.Lock()
 
 
 def _resolve_config_dir() -> Path:
@@ -180,11 +239,14 @@ def init_config() -> ConfigManager:
     global PATH, _config_initialized
     if _config_initialized:
         return RinConfig
-    config_dir = _resolve_config_dir()
-    PATH = config_dir
-    RinConfig.path = config_dir
-    RinConfig.full_path = config_dir / RinConfig.filename
-    RinConfig.load_config(DEFAULT_CONFIG)
-    _config_initialized = True
-    logger.debug("RinUI config directory: %s", config_dir)
+    with _config_init_lock:
+        if _config_initialized:
+            return RinConfig
+        config_dir = _resolve_config_dir()
+        PATH = config_dir
+        RinConfig.path = config_dir
+        RinConfig.full_path = config_dir / RinConfig.filename
+        RinConfig.load_config(DEFAULT_CONFIG)
+        _config_initialized = True
+        logger.debug("RinUI config directory: %s", config_dir)
     return RinConfig
