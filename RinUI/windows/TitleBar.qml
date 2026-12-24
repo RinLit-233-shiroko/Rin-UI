@@ -21,6 +21,11 @@ Item {
     property bool closeEnabled: true
     // Keep macOS detection resilient across Qt variants.
     property bool isMacOS: Qt.platform.os === "osx" || Qt.platform.os === "macos" || Qt.platform.os === "darwin"
+    // Wayland compositors control window positions, so moving must be delegated to the system.
+    readonly property bool isWayland: {
+        const platformName = Qt.platform.pluginName
+        return platformName !== undefined && String(platformName).indexOf("wayland") === 0
+    }
     property bool useNativeMacControls: false
     property bool showMacCustomControls: root.isMacOS && !root.useNativeMacControls
     property int macControlSize: 12
@@ -130,11 +135,25 @@ Item {
             acceptedButtons: Qt.LeftButton
             property point clickPos: "0,0"
 
-            onPressed: {
+            onPressed: (mouse) => {
                 clickPos = Qt.point(mouseX, mouseY)
+
+                if (!root.isWayland || !root.window) {
+                    return
+                }
+                if (root.window.isMaximized || root.window.isFullScreen
+                        || root.window.visibility === Window.Maximized) {
+                    return
+                }
+                if (typeof root.window.startSystemMove === "function") {
+                    root.window.startSystemMove()
+                }
             }
             onDoubleClicked: toggleMaximized()
             onPositionChanged: (mouse) => {
+                if (root.isWayland) {
+                    return
+                }
                 if (window.isMaximized || window.isFullScreen || window.visibility === Window.Maximized) {
                     return
                 }
